@@ -3,6 +3,6 @@ framework:
     failure_transport: failed
     transports:
       async: '%env(MESSENGER_TRANSPORT_DSN)%'
-      failed: '%env(MESSENGER_TRANSPORT_DSN)%/failed'
+      failed: '%env(MESSENGER_FAILED_TRANSPORT_DSN)%'
     routing:
       App\Message\CreateUserRecordMessage: async

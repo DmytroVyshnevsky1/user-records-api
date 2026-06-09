@@ -9,7 +9,7 @@ use App\Repository\PaginatedResult;
 use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
 
-final class UserRecordRepositoryTest extends TestCase
+final class PaginatedResultTest extends TestCase
 {
     public function testPaginatedResultKeepsRepositoryResultMetadata(): void
     {

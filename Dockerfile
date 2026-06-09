@@ -20,4 +20,4 @@ WORKDIR /app
 
 COPY . .
 
-CMD ["php-fpm"]
+CMD ["sh", "-c", "mkdir -p var/cache var/log && chmod -R 777 var && php-fpm"]

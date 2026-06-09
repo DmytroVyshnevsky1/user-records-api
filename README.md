@@ -7,13 +7,15 @@ Production-style REST API built with PHP 8.4, Symfony 7.4 LTS, Doctrine MongoDB 
 The API uses layered application boundaries:
 
 - `Controller` validates HTTP input, resolves client IPs, dispatches messages, and formats responses.
+- `Controller` maps validated request/query DTOs and delegates use cases to services.
 - `Request`, `Query`, and `Response` contain DTOs for request validation, list query validation, and JSON output.
+- `Service` contains application use cases such as producing create messages and listing records.
 - `Message` and `MessageHandler` implement asynchronous persistence.
 - `Client` hides the external IP geolocation API behind `IpLocationClientInterface`.
 - `Factory` creates MongoDB documents from messages and geolocation results.
 - `Repository` contains all MongoDB query, pagination, sorting, and persistence logic.
 
-The POST controller does not persist data. It dispatches `CreateUserRecordMessage`; `CreateUserRecordMessageHandler` performs IP lookup, document creation, and persistence.
+The POST controller does not persist data. It delegates to `CreateUserRecordProducer`, which dispatches `CreateUserRecordMessage`; `CreateUserRecordMessageHandler` performs IP lookup, document creation, and persistence.
 
 ## Technology Stack
 
@@ -24,7 +26,7 @@ The POST controller does not persist data. It dispatches `CreateUserRecordMessag
 - Redis async transport
 - MongoDB
 - Symfony HttpClient
-- Nelmio ApiDocBundle / Swagger UI
+- Nelmio ApiDocBundle / Scalar UI
 - PHPUnit
 - PHPStan
 - PHP CS Fixer
@@ -46,7 +48,7 @@ The API is available at:
 http://localhost:8080
 ```
 
-Swagger UI is available at:
+API documentation is available at:
 
 ```text
 http://localhost:8080/api/doc
@@ -61,6 +63,7 @@ APP_ENV=dev
 MONGODB_URL=mongodb://mongodb:27017
 MONGODB_DB=app
 MESSENGER_TRANSPORT_DSN=redis://redis:6379/messages
+MESSENGER_FAILED_TRANSPORT_DSN=redis://redis:6379/failed_messages
 IP_LOCATE_BASE_URL=https://www.iplocate.io/api/lookup
 IP_LOCATE_TIMEOUT=2.0
 ```
@@ -81,7 +84,7 @@ make consume
 make bash
 ```
 
-`make consume` runs:
+`make up` starts the API and the async worker. `make consume` can still be used to run a foreground worker manually:
 
 ```bash
 php bin/console messenger:consume async -vv
@@ -166,13 +169,19 @@ Default sorting is `createdAt desc`. Invalid sort fields or directions return `4
 
 ## Worker
 
-Start the async worker:
+The async worker is started by Docker Compose:
 
 ```bash
-make consume
+make up
 ```
 
 The worker consumes `CreateUserRecordMessage`, looks up geolocation using `IpLocateClient`, and saves the MongoDB document. If the external API fails, the record is still saved with `countryCode` and `countryName` set to `null`.
+
+To inspect worker logs:
+
+```bash
+docker compose logs -f worker
+```
 
 ## Tests and Quality
 

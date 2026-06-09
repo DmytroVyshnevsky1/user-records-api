@@ -6,4 +6,8 @@ controllers:
 
 api_doc:
   path: /api/doc
-  controller: nelmio_api_doc.controller.swagger_ui
+  controller: nelmio_api_doc.controller.scalar
+
+api_doc_json:
+  path: /api/doc.json
+  controller: nelmio_api_doc.controller.swagger_json
