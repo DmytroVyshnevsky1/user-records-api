@@ -1,0 +1,28 @@
+parameters:
+  ip_locate.base_url: '%env(IP_LOCATE_BASE_URL)%'
+  ip_locate.timeout: '%env(float:IP_LOCATE_TIMEOUT)%'
+
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+
+  App\:
+    resource: '../src/'
+
+  App\Client\IpLocationClientInterface:
+    alias: App\Client\IpLocateClient
+
+  App\Repository\UserRecordRepositoryInterface:
+    alias: App\Repository\MongoUserRecordRepository
+
+  App\Client\IpLocateClient:
+    arguments:
+      $baseUrl: '%ip_locate.base_url%'
+      $timeout: '%ip_locate.timeout%'
+
+when@test:
+  services:
+    App\Repository\UserRecordRepositoryInterface:
+      alias: App\Repository\MongoUserRecordRepository
+      public: true
