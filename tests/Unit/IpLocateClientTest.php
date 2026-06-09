@@ -14,7 +14,7 @@ final class IpLocateClientTest extends TestCase
     public function testReturnsCountryInformation(): void
     {
         $client = new IpLocateClient(
-            new MockHttpClient(new MockResponse('{"country_code":"US","country":"United States"}')),
+            new MockHttpClient(new MockResponse($this->fixture('ip_locate/success.json'))),
             'https://example.test/lookup',
             1.0,
         );
@@ -37,5 +37,10 @@ final class IpLocateClientTest extends TestCase
 
         self::assertNull($location->countryCode);
         self::assertNull($location->countryName);
+    }
+
+    private function fixture(string $path): string
+    {
+        return (string) file_get_contents(__DIR__ . '/../Fixtures/' . $path);
     }
 }

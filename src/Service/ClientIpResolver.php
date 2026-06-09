@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace App\Service;
 
-use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
 
 final readonly class ClientIpResolver
 {
-    public function resolve(Request $request): string
+    public function __construct(private RequestStack $requestStack)
     {
-        return $request->getClientIp() ?? '0.0.0.0';
+    }
+
+    public function resolve(): ?string
+    {
+        return $this->requestStack->getCurrentRequest()?->getClientIp();
     }
 }

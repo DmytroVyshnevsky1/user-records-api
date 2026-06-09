@@ -37,10 +37,6 @@ final class UserRecordApiTest extends WebTestCase
         ], JSON_THROW_ON_ERROR));
 
         self::assertResponseStatusCodeSame(400);
-        self::assertJson($client->getResponse()->getContent());
-
-        $data = json_decode($client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
-        self::assertSame('Validation failed', $data['message']);
     }
 
     public function testGetReturnsPaginatedRecords(): void

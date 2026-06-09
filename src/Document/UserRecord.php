@@ -25,8 +25,8 @@ class UserRecord
         public string $lastName,
         #[MongoDB\Field(type: 'collection')]
         public array $phoneNumbers,
-        #[MongoDB\Field(type: 'string')]
-        public string $ipAddress,
+        #[MongoDB\Field(type: 'string', nullable: true)]
+        public ?string $ipAddress,
         #[MongoDB\Field(type: 'string', nullable: true)]
         public ?string $countryCode,
         #[MongoDB\Field(type: 'string', nullable: true)]

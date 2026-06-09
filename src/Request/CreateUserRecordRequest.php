@@ -13,34 +13,19 @@ final readonly class CreateUserRecordRequest
      */
     public function __construct(
         #[Assert\NotBlank]
-        #[Assert\Type('string')]
         #[Assert\Length(max: 255)]
-        public mixed $firstName,
+        public ?string $firstName = null,
         #[Assert\NotBlank]
-        #[Assert\Type('string')]
         #[Assert\Length(max: 255)]
-        public mixed $lastName,
+        public ?string $lastName = null,
         #[Assert\NotBlank]
-        #[Assert\Type('array')]
         #[Assert\Count(min: 1)]
         #[Assert\All([
             new Assert\Type('string'),
             new Assert\Regex(pattern: '/^\+[1-9]\d{7,14}$/', message: 'This value is not a valid phone number.'),
         ])]
-        public mixed $phoneNumbers,
+        public ?array $phoneNumbers = null,
     ) {
-    }
-
-    /**
-     * @param array<string, mixed> $payload
-     */
-    public static function fromArray(array $payload): self
-    {
-        return new self(
-            $payload['firstName'] ?? null,
-            $payload['lastName'] ?? null,
-            $payload['phoneNumbers'] ?? null,
-        );
     }
 
     /**
@@ -48,6 +33,6 @@ final readonly class CreateUserRecordRequest
      */
     public function normalizedPhoneNumbers(): array
     {
-        return array_values($this->phoneNumbers);
+        return array_values($this->phoneNumbers ?? []);
     }
 }

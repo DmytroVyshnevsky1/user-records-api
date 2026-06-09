@@ -14,7 +14,7 @@ final class UserRecordRepositoryTest extends TestCase
     public function testPaginatedResultKeepsRepositoryResultMetadata(): void
     {
         $record = new UserRecord(
-            'id',
+            '018f8b7c-8f1f-7000-9000-000000000001',
             'John',
             'Doe',
             ['+380971234567'],

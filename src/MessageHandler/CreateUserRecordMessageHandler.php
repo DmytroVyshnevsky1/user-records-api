@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\MessageHandler;
 
+use App\Client\IpLocation;
 use App\Client\IpLocationClientInterface;
 use App\Factory\UserRecordFactory;
 use App\Message\CreateUserRecordMessage;
@@ -22,7 +23,10 @@ final readonly class CreateUserRecordMessageHandler
 
     public function __invoke(CreateUserRecordMessage $message): void
     {
-        $location = $this->ipLocationClient->lookup($message->ipAddress);
+        $location = $message->ipAddress === null
+            ? IpLocation::empty()
+            : $this->ipLocationClient->lookup($message->ipAddress);
+
         $record = $this->factory->create($message, $location->countryCode, $location->countryName);
 
         $this->repository->save($record);

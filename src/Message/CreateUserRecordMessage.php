@@ -13,7 +13,7 @@ final readonly class CreateUserRecordMessage
         public string $firstName,
         public string $lastName,
         public array $phoneNumbers,
-        public string $ipAddress,
+        public ?string $ipAddress,
     ) {
     }
 }

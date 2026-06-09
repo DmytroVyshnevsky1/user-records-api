@@ -14,7 +14,7 @@ final readonly class UserRecordResponse
      *     firstName: string,
      *     lastName: string,
      *     phoneNumbers: list<string>,
-     *     ipAddress: string,
+     *     ipAddress: string|null,
      *     countryCode: string|null,
      *     countryName: string|null,
      *     createdAt: string,

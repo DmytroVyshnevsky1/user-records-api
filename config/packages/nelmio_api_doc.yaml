@@ -75,7 +75,7 @@ nelmio_api_doc:
             phoneNumbers:
               type: array
               items: { type: string }
-            ipAddress: { type: string }
+            ipAddress: { type: string, nullable: true }
             countryCode: { type: string, nullable: true }
             countryName: { type: string, nullable: true }
             createdAt: { type: string, format: date-time }
