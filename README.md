@@ -1,62 +1,146 @@
-# Symfony MongoDB User Records API
+# User Records API
 
-Production-style REST API built with PHP 8.4, Symfony 7.4 LTS, Doctrine MongoDB ODM, Symfony Messenger, Redis, and Docker.
+REST API for collecting user records with phone numbers and client IP geolocation.
 
-## Architecture
+The API accepts create requests asynchronously: `POST /api/user-records` returns `202 Accepted`, then a Symfony Messenger worker reads the message from Redis, enriches it with IP location data, and persists the document to MongoDB.
 
-The API uses layered application boundaries:
-
-- `Controller` validates HTTP input, resolves client IPs, dispatches messages, and formats responses.
-- `Controller` maps validated request/query DTOs and delegates use cases to services.
-- `Request`, `Query`, and `Response` contain DTOs for request validation, list query validation, and JSON output.
-- `Service` contains application use cases such as producing create messages and listing records.
-- `Message` and `MessageHandler` implement asynchronous persistence.
-- `Client` hides the external IP geolocation API behind `IpLocationClientInterface`.
-- `Factory` creates MongoDB documents from messages and geolocation results.
-- `Repository` contains all MongoDB query, pagination, sorting, and persistence logic.
-
-The POST controller does not persist data. It delegates to `CreateUserRecordProducer`, which dispatches `CreateUserRecordMessage`; `CreateUserRecordMessageHandler` performs IP lookup, document creation, and persistence.
-
-## Technology Stack
+## Stack
 
 - PHP 8.4
 - Symfony 7.4 LTS
 - Doctrine MongoDB ODM
 - Symfony Messenger
-- Redis async transport
+- Redis
 - MongoDB
-- Symfony HttpClient
-- Nelmio ApiDocBundle / Scalar UI
-- PHPUnit
-- PHPStan
-- PHP CS Fixer
+- Nelmio ApiDocBundle with Scalar UI
+- PHPUnit, PHPStan, ECS, PHP CS Fixer
 - Docker Compose
 
-## Setup
+## Quick Start
 
-Only Docker and Docker Compose are required locally.
+Requirements:
+
+- Docker
+- Docker Compose
+- `make`
+
+Initialize the project:
 
 ```bash
-make build
-make up
-make composer-install
+make init
 ```
 
-The API is available at:
+This command builds Docker images, installs Composer dependencies, starts the API, MongoDB, Redis, and the async worker.
+
+After startup:
 
 ```text
-http://localhost:8080
+Application: http://localhost:8080
+API docs:    http://localhost:8080/api/doc
 ```
 
-API documentation is available at:
+Open the API documentation to inspect endpoints, request bodies, query parameters, and response schemas.
+
+## Daily Usage
+
+Show available commands:
+
+```bash
+make
+```
+
+Start the application:
+
+```bash
+make start
+```
+
+Stop the application:
+
+```bash
+make down
+```
+
+Restart the application:
+
+```bash
+make restart
+```
+
+Watch worker logs:
+
+```bash
+docker compose logs -f worker
+```
+
+## Make Commands
 
 ```text
-http://localhost:8080/api/doc
+make init              Build images, install dependencies, and start the app.
+make start             Start API, MongoDB, Redis, and async worker.
+make down              Stop and remove Docker Compose containers.
+make restart           Restart the application stack.
+make build             Build Docker images.
+make composer-install  Install Composer dependencies inside Docker.
+make test              Run PHPUnit tests.
+make phpstan           Run PHPStan static analysis.
+make ecs               Run Easy Coding Standard checks.
+make cs-fix            Run PHP CS Fixer.
+make consume           Run Messenger worker in the foreground.
+make bash              Open a shell in the app container.
 ```
 
-## Environment
+## Architecture
 
-Default environment variables are in `.env`:
+- `Controller` maps validated request/query DTOs and delegates work to services.
+- `Request` contains request DTOs with Symfony attribute validation.
+- `Query` contains query DTOs with Symfony attribute validation.
+- `Service` contains application use cases such as producing create messages and listing records.
+- `Message` and `MessageHandler` implement asynchronous persistence.
+- `Client` hides the external IP geolocation API behind `IpLocationClientInterface`.
+- `Factory` creates MongoDB documents from messages and geolocation results.
+- `Repository` contains MongoDB persistence, sorting, and pagination logic.
+- `Response` contains response DTOs for API output.
+
+Create flow:
+
+```text
+HTTP POST
+  -> CreateUserRecordController
+  -> CreateUserRecordProducer
+  -> Redis async transport
+  -> CreateUserRecordMessageHandler
+  -> IpLocateClient
+  -> UserRecordRepository
+  -> MongoDB
+```
+
+List flow:
+
+```text
+HTTP GET
+  -> ListUserRecordsController
+  -> UserRecordListProvider
+  -> UserRecordRepository
+  -> MongoDB
+```
+
+## Async Worker
+
+The worker is defined as a Docker Compose service and starts with `make init` or `make start`.
+
+It consumes `CreateUserRecordMessage` from Redis transport `async`. If the external IP location API fails, the record is still saved with nullable location fields.
+
+The failed-message transport uses a separate Redis stream:
+
+```dotenv
+MESSENGER_TRANSPORT_DSN=redis://redis:6379/messages
+MESSENGER_FAILED_TRANSPORT_DSN=redis://redis:6379/failed_messages
+```
+
+## Configuration
+
+Default local values are stored in `.env`:
 
 ```dotenv
 APP_ENV=dev
@@ -66,124 +150,10 @@ MESSENGER_TRANSPORT_DSN=redis://redis:6379/messages
 MESSENGER_FAILED_TRANSPORT_DSN=redis://redis:6379/failed_messages
 IP_LOCATE_BASE_URL=https://www.iplocate.io/api/lookup
 IP_LOCATE_TIMEOUT=2.0
+DEFAULT_URI=http://localhost:8080
 ```
 
-## Makefile Commands
-
-```bash
-make build
-make up
-make down
-make restart
-make composer-install
-make test
-make phpstan
-make cs-fix
-make ecs
-make consume
-make bash
-```
-
-`make up` starts the API and the async worker. `make consume` can still be used to run a foreground worker manually:
-
-```bash
-php bin/console messenger:consume async -vv
-```
-
-## API Examples
-
-Create a record:
-
-```bash
-curl -i -X POST http://localhost:8080/api/user-records \
-  -H 'Content-Type: application/json' \
-  -d '{
-    "firstName": "John",
-    "lastName": "Doe",
-    "phoneNumbers": ["+380971234567", "+380631234567"]
-  }'
-```
-
-Successful response:
-
-```http
-HTTP/1.1 202 Accepted
-```
-
-List records:
-
-```bash
-curl 'http://localhost:8080/api/user-records?page=1&limit=20&sort=createdAt&direction=desc'
-```
-
-Example response:
-
-```json
-{
-  "items": [
-    {
-      "id": "018f8b7c-8f1f-7000-9000-000000000001",
-      "firstName": "John",
-      "lastName": "Doe",
-      "phoneNumbers": ["+380971234567"],
-      "ipAddress": "8.8.8.8",
-      "countryCode": "US",
-      "countryName": "United States",
-      "createdAt": "2026-01-01T12:00:00+00:00",
-      "updatedAt": "2026-01-01T12:00:00+00:00"
-    }
-  ],
-  "pagination": {
-    "page": 1,
-    "limit": 20,
-    "total": 1
-  }
-}
-```
-
-Validation error format:
-
-```json
-{
-  "code": 400,
-  "message": "Validation failed",
-  "errors": [
-    {
-      "field": "firstName",
-      "message": "This value should not be blank."
-    }
-  ]
-}
-```
-
-## Sorting and Pagination
-
-Supported query parameters:
-
-- `page`, default `1`
-- `limit`, default `20`, maximum `100`
-- `sort`, one of `createdAt`, `firstName`, `lastName`
-- `direction`, one of `asc`, `desc`
-
-Default sorting is `createdAt desc`. Invalid sort fields or directions return `400 Bad Request`.
-
-## Worker
-
-The async worker is started by Docker Compose:
-
-```bash
-make up
-```
-
-The worker consumes `CreateUserRecordMessage`, looks up geolocation using `IpLocateClient`, and saves the MongoDB document. If the external API fails, the record is still saved with `countryCode` and `countryName` set to `null`.
-
-To inspect worker logs:
-
-```bash
-docker compose logs -f worker
-```
-
-## Tests and Quality
+## Quality Checks
 
 Run tests:
 
@@ -197,16 +167,16 @@ Run static analysis:
 make phpstan
 ```
 
-Run code style fixer:
-
-```bash
-make cs-fix
-```
-
-Run ECS:
+Run coding standard checks:
 
 ```bash
 make ecs
+```
+
+Run PHP CS Fixer:
+
+```bash
+make cs-fix
 ```
 
 Tests mock the external geolocation API and do not perform real HTTP requests.
